@@ -1,0 +1,3 @@
+{"time":"2026-07-05T06:45:00Z","level":"info","service":"demo-api","host":"local-dev","trace_id":"trace-001","message":"demo service started"}
+{"time":"2026-07-05T06:46:00Z","level":"warn","service":"demo-api","host":"local-dev","trace_id":"trace-002","message":"slow request detected","duration_ms":1280}
+{"time":"2026-07-05T06:47:00Z","level":"error","service":"demo-api","host":"local-dev","trace_id":"trace-003","message":"payment timeout","token":"should-not-leak"}

@@ -1,0 +1,6 @@
+node_modules/
+npm-debug.log*
+.env
+victoria-logs-data/
+*.local
+log-api/node_modules/

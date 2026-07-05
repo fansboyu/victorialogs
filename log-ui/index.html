@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LogView 日志查询</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div id="app" v-cloak>
+      <el-container class="app-shell">
+        <el-header class="topbar">
+          <div class="brand">LogView</div>
+          <el-menu mode="horizontal" :ellipsis="false" default-active="logs" class="top-menu">
+            <el-menu-item index="logs">日志查询</el-menu-item>
+            <el-menu-item index="history">历史记录</el-menu-item>
+          </el-menu>
+          <div class="account">
+            <el-avatar :size="28">D</el-avatar>
+            <span>demo@acme.com</span>
+          </div>
+        </el-header>
+
+        <el-main class="main">
+          <el-card class="filter-card" shadow="never">
+            <el-form :model="filters" label-position="top" class="filter-form" @submit.prevent>
+              <el-form-item label="服务">
+                <el-input v-model="filters.service" placeholder="demo-api" clearable />
+              </el-form-item>
+              <el-form-item label="级别">
+                <el-select v-model="filters.level" placeholder="全部级别" clearable>
+                  <el-option label="debug" value="debug" />
+                  <el-option label="info" value="info" />
+                  <el-option label="warn" value="warn" />
+                  <el-option label="error" value="error" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="关键词">
+                <el-input v-model="filters.keyword" placeholder="timeout" clearable />
+              </el-form-item>
+              <el-form-item label="Trace ID">
+                <el-input v-model="filters.trace_id" placeholder="trace-003" clearable />
+              </el-form-item>
+              <el-form-item label="时间范围" class="range-item">
+                <el-date-picker
+                  v-model="filters.range"
+                  type="datetimerange"
+                  start-placeholder="开始时间"
+                  end-placeholder="结束时间"
+                  range-separator="至"
+                  format="YYYY-MM-DD HH:mm:ss"
+                  value-format="YYYY-MM-DDTHH:mm:ssZ"
+                />
+              </el-form-item>
+              <el-form-item label="条数">
+                <el-input-number v-model="filters.limit" :min="1" :max="1000" controls-position="right" />
+              </el-form-item>
+              <el-form-item label=" ">
+                <el-button type="primary" :loading="loading" @click="searchLogs">查询</el-button>
+              </el-form-item>
+            </el-form>
+          </el-card>
+
+          <section class="content-grid">
+            <el-card class="history-card" shadow="never">
+              <template #header>
+                <div class="card-head">
+                  <div>
+                    <h1>历史记录</h1>
+                    <p>{{ statusText }}</p>
+                  </div>
+                  <el-button :loading="loading" @click="searchLogs">刷新</el-button>
+                </div>
+              </template>
+
+              <el-table
+                v-loading="loading"
+                :data="items"
+                height="calc(100vh - 286px)"
+                highlight-current-row
+                empty-text="没有匹配的日志"
+                @current-change="selectLog"
+              >
+                <el-table-column prop="_time" label="时间" width="180">
+                  <template #default="{ row }">{{ formatTime(row._time || row.time) }}</template>
+                </el-table-column>
+                <el-table-column prop="level" label="级别" width="96">
+                  <template #default="{ row }">
+                    <el-tag :type="levelTagType(row.level)" effect="light" round>
+                      {{ normalizeLevel(row.level) }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="service" label="服务" width="150" show-overflow-tooltip />
+                <el-table-column prop="trace_id" label="Trace ID" width="210" show-overflow-tooltip />
+                <el-table-column label="消息" min-width="260" show-overflow-tooltip>
+                  <template #default="{ row }">{{ row._msg || row.message || row.msg || "-" }}</template>
+                </el-table-column>
+              </el-table>
+            </el-card>
+
+            <el-card class="detail-card" shadow="never">
+              <template #header>
+                <div class="card-head">
+                  <div>
+                    <h2>详情</h2>
+                    <p>{{ detailSubtitle }}</p>
+                  </div>
+                  <el-button :disabled="!selectedLog" @click="copySelectedLog">复制</el-button>
+                </div>
+              </template>
+
+              <el-empty v-if="!selectedLog" description="选择一条日志查看完整字段" />
+              <div v-else class="detail-body">
+                <el-descriptions :column="1" size="small" border>
+                  <el-descriptions-item label="级别">
+                    <el-tag :type="levelTagType(selectedLog.level)" effect="light" round>
+                      {{ normalizeLevel(selectedLog.level) }}
+                    </el-tag>
+                  </el-descriptions-item>
+                  <el-descriptions-item label="服务">{{ selectedLog.service || "-" }}</el-descriptions-item>
+                  <el-descriptions-item label="Trace ID">{{ selectedLog.trace_id || "-" }}</el-descriptions-item>
+                  <el-descriptions-item label="时间">{{ formatTime(selectedLog._time || selectedLog.time) }}</el-descriptions-item>
+                </el-descriptions>
+                <div class="json-title">原始日志</div>
+                <pre class="json-view">{{ selectedLogJson }}</pre>
+              </div>
+            </el-card>
+          </section>
+        </el-main>
+      </el-container>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://unpkg.com/element-plus/dist/index.full.min.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
